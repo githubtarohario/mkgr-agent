@@ -16,18 +16,33 @@ MONDO + HPO + HGNC (data/)
 
 ## セットアップ
 
+### venv を使う場合
+
 ```
 py -m venv .venv
 .venv/Scripts/pip install -r requirements.txt
 .venv/Scripts/python -m app.main --build-rdf   # 初回のみ。数分かかる。
 ```
 
-## 使い方
+### conda を使う場合
 
 ```
-.venv/Scripts/python -m app.main "1型糖尿病に関連する表現型と遺伝子を調べて"
-.venv/Scripts/python -m app.main "嚢胞性線維症のグラフを作って"
-.venv/Scripts/python -m app.main --json "1型糖尿病とは何か"
+conda create -n mkgr-agent python=3.11 -y
+conda activate mkgr-agent
+pip install -r requirements.txt
+python -m app.main --build-rdf   # 初回のみ。数分かかる。
+```
+
+環境を削除する場合は `conda deactivate && conda env remove -n mkgr-agent`。
+
+## 使い方
+
+venv の場合は `.venv/Scripts/python`、conda の場合は `conda activate mkgr-agent` 後の `python` に読み替える。
+
+```
+python -m app.main "1型糖尿病に関連する表現型と遺伝子を調べて"
+python -m app.main "嚢胞性線維症のグラフを作って"
+python -m app.main --json "1型糖尿病とは何か"
 ```
 
 ## 今回のスコープと既知の制約
