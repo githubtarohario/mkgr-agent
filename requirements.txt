@@ -1,0 +1,7 @@
+rdflib>=7.0
+oxrdflib>=0.4
+pyoxigraph>=0.4
+networkx>=3.2
+pydantic>=2.6
+rapidfuzz>=3.6
+scikit-learn>=1.4

@@ -1,0 +1,23 @@
+# MKGR-Agent 設定 (MVP版)
+#
+# 現バージョンはルールベース(LLM API呼び出しなし)で動作する。
+# ANTHROPIC_API_KEY 等を設定しても現状のAgentはまだLLMを呼び出さない
+# (将来 Knowledge Agent の自然言語Entity抽出をLLM化する際に使用する)。
+
+data_dir: data
+rdf_dir: rdf
+lightrag_dir: lightrag
+output_dir: output
+
+rdf_store:
+  backend: oxigraph
+  path: rdf/oxigraph_store
+
+mvp_scope:
+  datasets: [MONDO, HPO, HGNC]
+  agents: [knowledge_agent, literature_agent, critic_agent]
+  literature_search: disabled   # PubMed/PMC API未統合 (次フェーズ)
+  lightrag: lite                # 本物のLightRAGではなく、ローカルTF-IDF検索で代替
+  llm_entity_extraction: disabled  # 日本語疾患名は ja_alias.py の簡易辞書 + fuzzy matchで代替
+
+max_iterations: 3

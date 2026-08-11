@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# Large medical datasets (not committed — see README for how to obtain)
+data/
+
+# Generated RDF store / search index / graph exports (rebuilt via app/main.py --build-rdf)
+rdf/
+app/graph/search_index.json
+lightrag/documents/
+lightrag/working_dir/
+output/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
