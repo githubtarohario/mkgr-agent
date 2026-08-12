@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from app.agents.query_parser import extract_entity_phrase, is_followup_query
 from app.graph.rdf_to_networkx import node_info
 from app.graph.subgraph import get_subgraph, subgraph_to_dict
+from app.tools import llm_client
 from app.tools.hgnc import hgnc_search
 from app.tools.hpo import hpo_search
 from app.tools.mondo import mondo_search
@@ -52,13 +53,26 @@ class KnowledgeAgent:
         else:
             phrase = extract_entity_phrase(query)
             candidates = mondo_search(phrase, limit=5)
+            best = candidates[0] if candidates else None
+
+            # ルールベース抽出で見つからない/確信度が低い場合のみ、OpenAIでEntity名の
+            # 候補を再抽出してMONDOに再検証する(OPENAI_API_KEY未設定なら何もしない)。
+            # LLMの出力そのものは事実として扱わず、MONDO上の実在Entityにfuzzy matchした
+            # 場合のみ採用する(§34: RDF -> Agent -> LLM の原則を維持)。
+            if (not candidates or best["score"] < ACCEPT_SCORE_THRESHOLD) and llm_client.is_enabled():
+                llm_phrase = llm_client.extract_entity_llm(query)
+                if llm_phrase and llm_phrase != phrase:
+                    llm_candidates = mondo_search(llm_phrase, limit=5)
+                    llm_best = llm_candidates[0] if llm_candidates else None
+                    if llm_best and (best is None or llm_best["score"] > best["score"]):
+                        phrase, candidates, best = llm_phrase, llm_candidates, llm_best
+
             if not candidates:
                 return KnowledgeResult(
                     status="not_found",
                     query=query,
                     warnings=[f"「{phrase}」に一致する疾患がMONDOに見つかりませんでした。"],
                 )
-            best = candidates[0]
             if best["score"] < ACCEPT_SCORE_THRESHOLD:
                 return KnowledgeResult(
                     status="ambiguous",

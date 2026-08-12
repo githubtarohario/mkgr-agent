@@ -45,13 +45,37 @@ python -m app.main "嚢胞性線維症のグラフを作って"
 python -m app.main --json "1型糖尿病とは何か"
 ```
 
+## OpenAI連携 (任意)
+
+既定はルールベース(`app/agents/query_parser.py` の正規表現 + `app/tools/ja_alias.py` の
+日本語疾患名辞書 + fuzzy match)のみで動作し、OpenAIは**設定しなくても動く**。
+
+環境変数 `OPENAI_API_KEY` を設定すると、ルールベース抽出が失敗/確信度が低い場合に限り
+`app/tools/llm_client.py` がOpenAI(既定モデル `gpt-4o-mini`。`MKGR_LLM_MODEL` で変更可)に
+Entity名の抽出をフォールバックする。
+
+```
+# venv の場合
+$env:OPENAI_API_KEY = "sk-..."          # PowerShell
+export OPENAI_API_KEY="sk-..."           # bash
+
+# 使うモデルを変えたい場合(任意)
+$env:MKGR_LLM_MODEL = "gpt-4o-mini"
+```
+
+**LLMは疾患名候補の文字列を抽出するだけ**で、抽出結果は必ず `mondo_search()` で
+MONDO本体に対してfuzzy再検証される(`ACCEPT_SCORE_THRESHOLD=85`未満は不採用)。
+LLMが医学的事実そのものを生成・保存することはない(仕様書 §34 の
+「RDF → Agent → LLM」の原則を維持)。`OPENAI_API_KEY` 未設定時は常にルールベースのみで
+動作し、挙動は変わらない。
+
 ## 今回のスコープと既知の制約
 
 ユーザーとの合意に基づき、以下を意図的に MVP の範囲外としている。
 
-- **LLMによるEntity抽出は未実装。** `app/agents/query_parser.py` の簡易パターンマッチと
-  `app/tools/ja_alias.py` の日本語疾患名辞書(約30語)で代替している。辞書にない日本語疾患名や
-  複雑な言い回しは正しく抽出できない場合がある。
+- **LLMによるEntity抽出は既定では未使用。** 上記「OpenAI連携」参照。`OPENAI_API_KEY` 未設定時は
+  `app/agents/query_parser.py` の簡易パターンマッチと `app/tools/ja_alias.py` の日本語疾患名辞書
+  (約30語)のみで代替する。辞書にない日本語疾患名や複雑な言い回しは正しく抽出できない場合がある。
 - **PubMed/PMC検索は未実装。** `Literature Agent` は検索クエリ文字列の生成のみ行い、
   実際の文献取得は行わない。そのため Evidence Level は **E2 (RDF/ontology) が上限**。
 - **LightRAGは本物のライブラリではなく「LightRAG-lite」。** RDFから生成したドキュメント

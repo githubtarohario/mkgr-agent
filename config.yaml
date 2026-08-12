@@ -1,8 +1,11 @@
 # MKGR-Agent 設定 (MVP版)
 #
-# 現バージョンはルールベース(LLM API呼び出しなし)で動作する。
-# ANTHROPIC_API_KEY 等を設定しても現状のAgentはまだLLMを呼び出さない
-# (将来 Knowledge Agent の自然言語Entity抽出をLLM化する際に使用する)。
+# 基本はルールベース(正規表現 + 日本語疾患名辞書 + fuzzy match)で動作する。
+# 環境変数 OPENAI_API_KEY を設定すると、ルールベース抽出が失敗/低確信度の場合に限り
+# Knowledge Agent の自然言語Entity抽出をOpenAI(既定モデルは gpt-4o-mini。
+# 環境変数 MKGR_LLM_MODEL で変更可能)にフォールバックする(app/tools/llm_client.py)。
+# APIキー等の秘密情報はこのファイルには書かず、必ず環境変数で渡すこと。
+# LLMの出力は必ずMONDOへの再検証を通すため、医学的事実そのものがLLMから生成されることはない。
 
 data_dir: data
 rdf_dir: rdf
@@ -18,6 +21,6 @@ mvp_scope:
   agents: [knowledge_agent, literature_agent, critic_agent]
   literature_search: disabled   # PubMed/PMC API未統合 (次フェーズ)
   lightrag: lite                # 本物のLightRAGではなく、ローカルTF-IDF検索で代替
-  llm_entity_extraction: disabled  # 日本語疾患名は ja_alias.py の簡易辞書 + fuzzy matchで代替
+  llm_entity_extraction: optional  # 既定はja_alias.py辞書+fuzzy match。OPENAI_API_KEY設定時のみフォールバックで使用
 
 max_iterations: 3
